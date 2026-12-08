@@ -15,12 +15,15 @@ All notable changes to `@seameet/mcp`. Format based on
   for the first send (5 minutes, 500 MB, 7 days, 3 a day per network); the answer
   carries a claim link that keeps the video in a free SeaMeet account. When the cloud
   key allows no-sign-in links, it sends from the account with the plan's limits.
-  A preview frame is added when `ffmpeg` is installed. `seameet_video_message_views
+  A preview frame is added when `ffmpeg` is installed (its exact size goes as
+  `frameSizeBytes`). Each upload sends exactly the size the create declared, which
+  the upload URL is signed for. `seameet_video_message_views
   { id? }` reads how many opened it. Manage tokens of no-account sends are kept in
   `~/.config/seameet-mcp/video-messages.json` (mode 0600; `%APPDATA%\seameet-mcp\`
   on Windows). `SEAMEET_VIDEO_MESSAGES_API` overrides the API.
 - README: a new first section, "Send a video message from your agent" (the curl
-  flow, the tools, who watched, claiming).
+  flow, `frameSizeBytes` and the exact-size upload rule, the tools, who watched,
+  claiming).
 - **Posters (desktop mode).** With a SeaMeet desktop app that has them, agents can
   read a recording's poster (`seameet_get_poster`: status, style, shape and
   short-lived image links). It is read-only: agents cannot make posters. No update

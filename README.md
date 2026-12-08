@@ -22,14 +22,20 @@ Ask your agent *"Send ~/Desktop/demo.mp4 as a SeaMeet video message and tell me 
 **With any agent that can run a shell** — the REST API at `https://api.seameet.ai/functions/v1/video-messages`, three calls, no key:
 
 ```bash
-# 1. Create: the file's size in bytes, its length in seconds, its type (video/mp4, video/quicktime or video/webm)
+# 1. Create: the file's exact size in bytes (e.g. `wc -c < demo.mp4`), its length in seconds,
+#    its type (video/mp4, video/quicktime or video/webm)
 curl -s -X POST https://api.seameet.ai/functions/v1/video-messages \
   -H 'Content-Type: application/json' \
   -d '{"title":"Demo","sizeBytes":12345678,"contentType":"video/mp4","durationSec":62}'
 # → id, upload.url, complete.url, shareUrl, manageToken (shown once: keep it), claimUrl, tellTheUser
+# Optional preview frame: add "frame":true,"frameSizeBytes":<the JPEG's exact size, 3 B to 2 MB>
+#   (make one with: ffmpeg -ss 1 -i demo.mp4 -frames:v 1 -q:v 3 frame.jpg) → also frameUpload.url
 
-# 2. Upload the file (the URL works for 1 hour)
+# 2. Upload exactly that file (the URL works for 1 hour and is signed for exactly sizeBytes:
+#    a different size is refused, and complete answers size_mismatch). curl -T sets Content-Length itself.
 curl -T demo.mp4 -H 'Content-Type: video/mp4' '<upload.url>'
+#    and the frame, if you asked for one:
+curl -T frame.jpg -H 'Content-Type: image/jpeg' '<frameUpload.url>'
 
 # 3. Complete: SeaMeet checks the file and its length, then the link plays
 curl -s -X POST '<complete.url>' -H 'X-Manage-Token: <manageToken>'
@@ -40,7 +46,7 @@ curl -s https://api.seameet.ai/functions/v1/video-messages/<id> -H 'X-Manage-Tok
 
 The full agent guide: `curl https://api.seameet.ai/functions/v1/video-messages/guide`.
 
-**Signed in** — in Claude or ChatGPT, the [hosted connector](#hosted-connector-no-install) has `seameet_create_video_message` (returns the `curl -T` command to run), `seameet_complete_video_message`, `seameet_get_video_message`, `seameet_delete_video_message` and `seameet_video_message_guide`. With an API key (`X-Api-Key`, created at [app.seameet.ai/account](https://app.seameet.ai/account) with "Allow writes" and "Allow no-sign-in video links") the REST calls above use your plan's limits, and `seameet_send_video_file` sends from your account when that key is set as `SEAMEET_API_KEY`.
+**Signed in** — in Claude or ChatGPT, the [hosted connector](#hosted-connector-no-install) has `seameet_create_video_message` (returns the `curl -T` command to run; the file must be exactly the `sizeBytes` you declared, and a frame needs `frameSizeBytes`), `seameet_complete_video_message`, `seameet_get_video_message`, `seameet_delete_video_message` and `seameet_video_message_guide`. With an API key (`X-Api-Key`, created at [app.seameet.ai/account](https://app.seameet.ai/account) with "Allow writes" and "Allow no-sign-in video links") the REST calls above use your plan's limits, and `seameet_send_video_file` sends from your account when that key is set as `SEAMEET_API_KEY`.
 
 **Who watched.** Without an account you see how many people opened the link. In a free SeaMeet account you get an email each time someone opens it; with Sync Pro the email and `seameet_get_video_message` also say who watched and for how long. Your own views and agent or headless views are not counted, so never open the link yourself to check.
 
