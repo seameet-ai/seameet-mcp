@@ -107,6 +107,8 @@ const HINTS = {
   auth_unavailable: 'The service is briefly unavailable; try again in a few minutes.',
   link_not_allowed: "The user's team does not allow links anyone can watch.",
   agent_blocked: "The user's organization has not approved this assistant for SeaMeet.",
+  size_mismatch: 'The file changed while it was being sent; wait until it is finished being written, then call seameet_send_video_file again.',
+  storage_unavailable: 'Storage could not be read just now; call seameet_send_video_file again in a minute.',
 };
 
 /** The API's { error, message, fix?, tellTheUser? } as this tool's error. */
@@ -115,7 +117,7 @@ function apiError(tool, status, body, extras = {}) {
   const fix = typeof body?.fix === 'string' ? body.fix : undefined;
   const hint = fix ? `Run \`${fix}\` and send the new file.` : (typeof body?.tellTheUser === 'string' ? body.tellTheUser : HINTS[code]);
   const keep = {};
-  for (const k of ['maxSeconds', 'maxBytes', 'fix', 'tellTheUser', 'reason']) if (body?.[k] != null) keep[k] = body[k];
+  for (const k of ['maxSeconds', 'maxBytes', 'fix', 'tellTheUser', 'reason', 'detail', 'declaredBytes', 'uploadedBytes']) if (body?.[k] != null) keep[k] = body[k];
   return vmError(tool, code, typeof body?.message === 'string' ? body.message : `SeaMeet answered HTTP ${status}.`, hint, { status, ...keep, ...extras });
 }
 
@@ -283,7 +285,10 @@ export function putBody(url, headers, source, length, idleMs = PUT_IDLE_TIMEOUT_
     try { u = new URL(url); } catch { reject(new Error('the upload URL is malformed')); return; }
     const lib = u.protocol === 'https:' ? https : u.protocol === 'http:' ? http : null;
     if (!lib) { reject(new Error(`the upload URL uses ${u.protocol}`)); return; }
-    const req = lib.request(u, { method: 'PUT', headers: { ...headers, 'Content-Length': String(length) } }, (res) => {
+    // The length is ours (the stat size the create declared): any Content-Length in `headers` is dropped,
+    // whatever its case, so exactly one header goes out and it matches the bytes sent.
+    const clean = Object.fromEntries(Object.entries(headers || {}).filter(([k]) => k.toLowerCase() !== 'content-length'));
+    const req = lib.request(u, { method: 'PUT', headers: { ...clean, 'Content-Length': String(length) } }, (res) => {
       res.resume();
       res.on('end', () => resolve(res.statusCode));
       res.on('error', reject);
@@ -365,7 +370,7 @@ async function sendOpened(o, file, tmp) {
     sizeBytes: file.sizeBytes,
     contentType: file.contentType,
     durationSec: Math.round(durationSec * 1000) / 1000,
-    ...(frame ? { frame: true } : {}),
+    ...(frame ? { frame: true, frameSizeBytes: frame.length } : {}),
     ...(o.agentName ? { agentName: String(o.agentName).slice(0, 40) } : {}),
   };
   let key = o.key || null;
@@ -404,7 +409,8 @@ async function sendOpened(o, file, tmp) {
     process.stderr?.write?.(`[seameet-mcp] could not save the video message record: ${err?.message || err}\n`);
   }
 
-  // 4. The file, streamed from the fd that was probed.
+  // 4. The file, streamed from the fd that was probed: exactly the stat size the create declared (the URL is
+  // signed for that length; handleReadStream stops there even if the file grows).
   const uploadHeaders = c.upload.headers && typeof c.upload.headers === 'object' ? c.upload.headers : { 'Content-Type': file.contentType };
   try {
     const status = await putBody(c.upload.url, uploadHeaders, () => handleReadStream(file.handle, file.sizeBytes, 1024 * 1024), file.sizeBytes, o.putIdleMs);

@@ -73,8 +73,9 @@ async function fakeApi(script = {}) {
         return send(201, {
           id,
           status: 'awaiting_upload',
-          upload: { method: 'PUT', url: `${base}/r2/${id}/upload.bin?sig=1`, headers: { 'Content-Type': entry.body.contentType }, expiresAt: 'x' },
-          ...(entry.body.frame ? { frameUpload: { method: 'PUT', url: `${base}/r2/${id}/frame-upload.jpg?sig=1`, headers: { 'Content-Type': 'image/jpeg' } } } : {}),
+          // As the API answers: Content-Length signed in (lower-case here, to check the client sends one header).
+          upload: { method: 'PUT', url: `${base}/r2/${id}/upload.bin?sig=1`, headers: { 'Content-Type': entry.body.contentType, 'content-length': String(entry.body.sizeBytes) }, expiresAt: 'x' },
+          ...(entry.body.frame ? { frameUpload: { method: 'PUT', url: `${base}/r2/${id}/frame-upload.jpg?sig=1`, headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(entry.body.frameSizeBytes) } } } : {}),
           complete: { method: 'POST', url: `https://elsewhere.example/${id}/complete` },
           shareUrl: `https://app.test/v/tok${id.slice(-1)}`,
           ...(signedIn ? {} : { manageToken: MANAGE, claimUrl: `https://app.test/claim#${CLAIM}` }),
@@ -317,8 +318,9 @@ async function main() {
     }
   });
 
-  // protects=with ffmpeg on PATH a JPEG preview frame is made and PUT to frameUpload; fails_when=frame:true is
-  // not asked for, the JPEG is not uploaded, or a non-JPEG is sent; no_claim=real ffmpeg's output (a fake
+  // protects=with ffmpeg on PATH a JPEG preview frame is made and PUT to frameUpload with frameSizeBytes = its exact
+  // size; fails_when=frame:true or frameSizeBytes is not sent, the JPEG is not uploaded, its Content-Length differs,
+  // or a non-JPEG is sent; no_claim=real ffmpeg's output (a fake
   // ffmpeg script writes the JPEG; POSIX only, it is a shell script).
   if (process.platform !== 'win32') {
     await test('ffmpeg on PATH → frame:true and the JPEG uploaded', async () => {
@@ -328,8 +330,11 @@ async function main() {
       try {
         const out = await sendVideoFile({ ...base, ffmpeg: fake, env: envFor(f.api, 'frame'), key: null, args: { path: videoFile() }, parseStream: probe(10) });
         assert.strictEqual(out.success, true, JSON.stringify(out));
-        assert.strictEqual(f.state.requests.find((r) => r.path === '/vm').body.frame, true);
+        const createBody = f.state.requests.find((r) => r.path === '/vm').body;
+        assert.strictEqual(createBody.frame, true);
         const put = f.state.puts[`/r2/${out.id}/frame-upload.jpg`];
+        assert.strictEqual(createBody.frameSizeBytes, put.bytes.length, 'frameSizeBytes is the JPEG\'s exact size');
+        assert.strictEqual(put.headers['content-length'], String(put.bytes.length));
         assert.ok(put, 'frame uploaded');
         assert.deepStrictEqual([...put.bytes.subarray(0, 3)], [0xff, 0xd8, 0xff]);
         assert.strictEqual(put.headers['content-type'], 'image/jpeg');
