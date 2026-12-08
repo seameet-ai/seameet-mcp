@@ -6,6 +6,25 @@ All notable changes to `@seameet/mcp`. Format based on
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+- **Share a video from the command line.** `npx -y @seameet/mcp send demo.mp4` prints a link
+  anyone can watch without signing in (no account, key or config), on its own first line, then a
+  sentence to pass on with the claim link. `npx -y @seameet/mcp views demo.mp4` says how many
+  people opened it (also `views <id>`, or `views` for the latest). `--title`, `--json`, `help` and
+  `--version` are there too; errors are one line on stderr with exit code 1. Any agent with a
+  shell can do it from one pasted line. `SEAMEET_API_KEY` sends from your account, and the CLI
+  shares its key, API and local record with the MCP tools. With no arguments the package is still
+  the MCP stdio server, exactly as MCP clients launch it.
+- The local record of sent video messages now keeps the path of the file each was sent from, so
+  `views <file>` finds it.
+
+### Changed
+- The README now opens with the one line to share a video; the meeting tools, desktop and cloud
+  modes, hosted connector and reference tables are under "Everything else".
+- Package, MCP Registry and npm descriptions and keywords lead with sharing a video as a link.
+
 ## [0.4.1] - 2026-12-08
 
 ### Added

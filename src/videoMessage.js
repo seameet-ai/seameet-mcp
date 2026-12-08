@@ -156,6 +156,21 @@ export function saveToStore(env, entry) {
   fs.renameSync(tmp, file);
 }
 
+/**
+ * The latest message sent from the file at `rawPath` (resolved like the send resolves it), or null.
+ * Matched on the path; on a case-insensitive file system (Windows, macOS) the case is ignored.
+ */
+export function findSentFile(env, rawPath, platform = process.platform) {
+  if (typeof rawPath !== 'string' || !rawPath.trim()) return null;
+  const want = path.resolve(expandHome(rawPath));
+  const fold = platform === 'win32' || platform === 'darwin' ? (p) => p.toLowerCase() : (p) => p;
+  const messages = readStore(env);
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (typeof messages[i].sourcePath === 'string' && fold(messages[i].sourcePath) === fold(want)) return messages[i];
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // File, length, frame
 // ---------------------------------------------------------------------------
@@ -403,6 +418,8 @@ async function sendOpened(o, file, tmp) {
   try {
     saveToStore(env, {
       id, title, account, shareUrl: c.shareUrl ?? null, createdAt: new Date().toISOString(), status: 'awaiting_upload', api,
+      // The file it was sent from, so `views <file>` (the CLI) finds it again. Stays on this machine.
+      sourcePath: file.filePath, sourceSizeBytes: file.sizeBytes,
       ...(manageToken ? { manageToken, claimUrl: c.claimUrl ?? null } : {}),
     });
   } catch (err) {
