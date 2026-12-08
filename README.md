@@ -1,6 +1,6 @@
 # @seameet/mcp
 
-The [SeaMeet](https://seameet.ai) MCP server — let AI agents **record, transcribe, and mine your meetings**. One install works whether or not you have the desktop app, in Claude Code, Claude Desktop, Codex, Antigravity, Cursor, OpenCode, GitHub Copilot CLI, Windsurf, and any MCP client.
+The [SeaMeet](https://seameet.ai) MCP server — let AI agents **send video messages and see who watched**, and **record, transcribe, and mine your meetings**. One install works whether or not you have the desktop app, in Claude Code, Claude Desktop, Codex, Antigravity, Cursor, OpenCode, GitHub Copilot CLI, Windsurf, and any MCP client.
 
 It picks the richest available backend automatically and exposes the union of both:
 
@@ -10,6 +10,49 @@ It picks the richest available backend automatically and exposes the union of bo
 `tools/list` returns the superset of whatever's available; call **`seameet_status`** any time to see the current mode(s).
 
 > **Using Claude or ChatGPT in a chat app?** You don't need this package. Add the **hosted SeaMeet connector** — `https://mcp.seameet.ai/mcp` — and sign in with your SeaMeet account. No install, no API key. See [Hosted connector](#hosted-connector-no-install).
+
+## Send a video message from your agent
+
+The fastest way for your agent to send a video and know it was watched. **No account needed for the first send.**
+
+Ask your agent *"Send ~/Desktop/demo.mp4 as a SeaMeet video message and tell me who watched"*. It gets back a link anyone can watch without signing in (with a preview card in chat apps), plus a sentence to pass on to you. Later, *"Did they watch it?"* gets the view count.
+
+**With this package** — one call does it all: `seameet_send_video_file { path, title? }` reads the file's length, adds a preview frame when `ffmpeg` is installed, uploads straight from your computer to storage, and returns `shareUrl`, `tellTheUser` and (without an account) `claimUrl`. `seameet_video_message_views { id? }` reads how many opened it (default: the latest one you sent).
+
+**With any agent that can run a shell** — the REST API at `https://api.seameet.ai/functions/v1/video-messages`, three calls, no key:
+
+```bash
+# 1. Create: the file's exact size in bytes (e.g. `wc -c < demo.mp4`), its length in seconds,
+#    its type (video/mp4, video/quicktime or video/webm)
+curl -s -X POST https://api.seameet.ai/functions/v1/video-messages \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Demo","sizeBytes":12345678,"contentType":"video/mp4","durationSec":62}'
+# → id, upload.url, complete.url, shareUrl, manageToken (shown once: keep it), claimUrl, tellTheUser
+# Optional preview frame: add "frame":true,"frameSizeBytes":<the JPEG's exact size, 3 B to 2 MB>
+#   (make one with: ffmpeg -ss 1 -i demo.mp4 -frames:v 1 -q:v 3 frame.jpg) → also frameUpload.url
+
+# 2. Upload exactly that file (the URL works for 1 hour and is signed for exactly sizeBytes:
+#    a different size is refused, and complete answers size_mismatch). curl -T sets Content-Length itself.
+curl -T demo.mp4 -H 'Content-Type: video/mp4' '<upload.url>'
+#    and the frame, if you asked for one:
+curl -T frame.jpg -H 'Content-Type: image/jpeg' '<frameUpload.url>'
+
+# 3. Complete: SeaMeet checks the file and its length, then the link plays
+curl -s -X POST '<complete.url>' -H 'X-Manage-Token: <manageToken>'
+
+# Views, any time later
+curl -s https://api.seameet.ai/functions/v1/video-messages/<id> -H 'X-Manage-Token: <manageToken>'
+```
+
+The full agent guide: `curl https://api.seameet.ai/functions/v1/video-messages/guide`.
+
+**Signed in** — in Claude or ChatGPT, the [hosted connector](#hosted-connector-no-install) has `seameet_create_video_message` (returns the `curl -T` command to run; the file must be exactly the `sizeBytes` you declared, and a frame needs `frameSizeBytes`), `seameet_complete_video_message`, `seameet_get_video_message`, `seameet_delete_video_message` and `seameet_video_message_guide`. With an API key (`X-Api-Key`, created at [app.seameet.ai/account](https://app.seameet.ai/account) with "Allow writes" and "Allow no-sign-in video links") the REST calls above use your plan's limits, and `seameet_send_video_file` sends from your account when that key is set as `SEAMEET_API_KEY`.
+
+**Who watched.** Without an account you see how many people opened the link. In a free SeaMeet account you get an email each time someone opens it; with Sync Pro the email and `seameet_get_video_message` also say who watched and for how long. Your own views and agent or headless views are not counted, so never open the link yourself to check.
+
+**Claiming.** A message sent without an account comes with `claimUrl`. Open it and sign in (or sign up, free) to keep the video in your SeaMeet account and start getting view emails. Free accounts keep recordings 30 days; Sync Pro keeps them.
+
+**Limits without an account:** 5 minutes, 500 MB, the link works 7 days, 3 messages a day per network. H.264, VP8, VP9 or AV1 video in MP4, MOV or WebM; HEVC is refused with the `ffmpeg` command that converts it. Signed in: 30 minutes on Free, 180 on Sync Pro.
 
 ## What you can do
 
@@ -39,10 +82,13 @@ It picks the richest available backend automatically and exposes the union of bo
 - Check storage usage — `seameet_get_usage` · how to record with the desktop app — `seameet_desktop_recording_help`
 - Manage outbound **webhooks** (signed deliveries on `ai.ready` / `recording.synced`; creating one needs Sync Pro) — `seameet_create_webhook` · `seameet_list_webhooks` · `seameet_update_webhook` · `seameet_delete_webhook`
 
+**🎬 Video messages** *(any mode; no account needed)*
+- Send a video file from this computer as a link anyone can watch without signing in — `seameet_send_video_file` · how many opened it — `seameet_video_message_views` *(both run in this local client)*
+
 **🔌 Connection** *(any mode)*
 - Which modes are connected — `seameet_status` · disconnect cloud / switch accounts — `seameet_logout`
 
-That's **18 desktop tools + 19 cloud tools** (fetched live, so new releases appear automatically), plus 3 tools that run in this client (`seameet_status`, `seameet_logout`, `seameet_transcribe_file`). A tool the current backend can't serve returns a clear, structured error instead of failing silently.
+That's **18 desktop tools + 19 cloud tools** (fetched live, so new releases appear automatically), plus 5 tools that run in this client (`seameet_status`, `seameet_logout`, `seameet_transcribe_file`, `seameet_send_video_file`, `seameet_video_message_views`). A tool the current backend can't serve returns a clear, structured error instead of failing silently.
 
 ## Hosted connector (no install)
 
@@ -57,6 +103,7 @@ SeaMeet also runs a hosted MCP server at **`https://mcp.seameet.ai/mcp`**. Add i
 | Your cloud library (recordings, transcripts, search, Memory, webhooks) | ✓ 19 tools | ✓ the same 19, relayed |
 | Record, screenshot, live transcript from the desktop app | — | ✓ 18 desktop tools |
 | Transcribe a file on this computer | — | ✓ `seameet_transcribe_file` |
+| Send a video file as a video message | ✓ create + `curl -T` (needs a shell) | ✓ `seameet_send_video_file`, no account needed |
 
 In short: chat apps and cloud-only use → the hosted connector. A coding agent on the same machine as the SeaMeet desktop app, or uploading local files → this package.
 
@@ -237,6 +284,8 @@ Tool failures return structured JSON your agent can branch on:
 | `auth_required` | Cloud tool needs authorization — the payload has a `user_code` + the `/link` URL |
 | `insufficient_scope` | The API key is read-only — authorize a read+write key |
 | `unsupported_type` / `too_large` / `empty_file` | `seameet_transcribe_file` refused the file before uploading anything (a known length over 5 hours is `session_too_long`, also before uploading) |
+| `rate_limited` | `seameet_send_video_file`: today's sends without an account from this network are used up — pass on `tellTheUser` |
+| `too_long` / `unsupported_format` / `upload_failed` (video) | `seameet_send_video_file`: the file was refused or the upload stopped — the `hint` (and `fix`) says what to run |
 | `file_changed` | The file changed during the upload; the upload was stopped — call again once the file is finished being written |
 | `insufficient_allowance` / `free_exhausted` / `import_cap_reached` / `daily_import_limit` / `queue_full` / `session_too_long` | Not enough transcription allowance or room right now — the `hint` says what to tell the user |
 | `not_entitled` | This account can't transcribe files — check the plan at app.seameet.ai |
@@ -265,12 +314,14 @@ Tool failures return structured JSON your agent can branch on:
 | `SEAMEET_CLOUD_CREDENTIALS_FILE` | Where the minted cloud key is cached (default `~/.seameet/credentials.json`) |
 | `SEAMEET_REMOTE_URL` / `SEAMEET_DEVICE_URL` | Override the cloud endpoints (default: production) |
 | `SEAMEET_SUPABASE_URL` / `SEAMEET_SUPABASE_ANON_KEY` / `SEAMEET_STT_PROXY_URL` / `SEAMEET_WEB_URL` | Override the endpoints `seameet_transcribe_file` uploads to and links (default: production) |
+| `SEAMEET_VIDEO_MESSAGES_API` | The video-messages API `seameet_send_video_file` calls (default `https://api.seameet.ai/functions/v1/video-messages`) |
+| `SEAMEET_VIDEO_MESSAGES_FILE` | Where sent video messages (and the manage tokens of no-account sends) are kept (default `~/.config/seameet-mcp/video-messages.json`, `%APPDATA%\seameet-mcp\video-messages.json` on Windows; mode 0600) |
 
 ## Development
 
 ```bash
 npm install
-npm test             # wrapper tests (fake bridge + fake cloud) and upload tests (mocked fetch + temp files)
+npm test             # wrapper tests (fake bridge + fake cloud), upload tests (mocked fetch + temp files), video-message tests (fake API)
 npm run build:mcpb   # validate manifest.json + pack the Claude Desktop extension
 ```
 

@@ -308,9 +308,9 @@ async function run() {
   let c3;
   try {
     c3 = await connectClient({ ...unreachableCloud, SEAMEET_MCP_CREDENTIALS_FILE: noDesktop, SEAMEET_CLOUD_CREDENTIALS_FILE: path.join(tmpDir, 'nokey.json') });
-    await test('tools/list → just the local tools (status + logout + transcribe_file)', async () => {
+    await test('tools/list → just the local tools (status + logout + transcribe_file + the two video-message tools)', async () => {
       const names = (await c3.listTools()).tools.map((t) => t.name);
-      assert.deepStrictEqual(names, ['seameet_status', 'seameet_logout', 'seameet_transcribe_file']);
+      assert.deepStrictEqual(names, ['seameet_status', 'seameet_logout', 'seameet_transcribe_file', 'seameet_send_video_file', 'seameet_video_message_views']);
     });
   } finally {
     if (c3) await c3.close();
