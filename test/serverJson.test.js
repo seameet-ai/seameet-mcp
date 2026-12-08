@@ -37,4 +37,12 @@ check('packages use only the schema\'s camelCase fields, with the required ones'
   }
 });
 
+const alias = JSON.parse(readFileSync(new URL('../alias/package.json', import.meta.url), 'utf8'));
+check('the seameet short name has this version and depends on it', () => {
+  assert.equal(alias.name, 'seameet');
+  assert.equal(alias.version, pkg.version);
+  assert.equal(alias.dependencies['@seameet/mcp'], `^${pkg.version}`);
+  assert.equal(alias.bin.seameet, 'bin/seameet.js');
+});
+
 console.log(`\n${passed} passed, 0 failed`);

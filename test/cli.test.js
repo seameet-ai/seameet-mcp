@@ -128,7 +128,7 @@ function runBin(args, { env = {}, killAfterMs } = {}) {
 }
 
 async function main() {
-  console.log('CLI (npx -y @seameet/mcp send|views):');
+  console.log('CLI (npx seameet send|views):');
 
   // protects=the shape an agent copies from: link alone on line 1, then tellTheUser (with the claim link);
   // progress only on stderr; fails_when=stdout gains progress or the link is not first; no_claim=real API wording.
@@ -226,7 +226,7 @@ async function main() {
       r = await cli(['views', path.join(tmpDir, 'never.mp4')], env);
       assert.strictEqual(r.code, 1);
       assert.strictEqual(r.stdout, '');
-      assert.strictEqual(r.stderr.trim(), `seameet: never.mp4 hasn't been sent from this computer; run: npx -y @seameet/mcp send ${path.join(tmpDir, 'never.mp4')}`);
+      assert.strictEqual(r.stderr.trim(), `seameet: never.mp4 hasn't been sent from this computer; run: npx seameet send ${path.join(tmpDir, 'never.mp4')}`);
       assert.strictEqual(f.state.requests.length, before, 'no request for an unsent file');
     } finally { await f.close(); }
   });
@@ -236,7 +236,7 @@ async function main() {
     const r = await cli(['views'], envFor('http://127.0.0.1:9/vm', 'empty'));
     assert.strictEqual(r.code, 1);
     assert.match(r.stderr, /No video message has been sent from this computer yet/);
-    assert.match(r.stderr, /npx -y @seameet\/mcp send/);
+    assert.match(r.stderr, /npx seameet send/);
   });
 
   // protects=help leads with the two usage lines; usage errors exit 1.
@@ -244,22 +244,22 @@ async function main() {
     const r = await cli(['help'], {});
     assert.strictEqual(r.code, 0);
     assert.deepStrictEqual(r.stdout.split('\n').slice(0, 2), [
-      '  npx -y @seameet/mcp send <file>     Share a video as a link anyone can watch',
-      '  npx -y @seameet/mcp views <file>    See how many people opened it',
+      '  npx seameet send <file>     Share a video as a link anyone can watch',
+      '  npx seameet views <file>    See how many people opened it',
     ]);
     assert.strictEqual((await cli(['--help'], {})).stdout, HELP_TEXT.trimEnd() + '\n');
     assert.strictEqual((await cli(['--version'], {})).stdout, `${PACKAGE_VERSION}\n`);
     assert.strictEqual((await cli(['sned', 'x.mp4'], {})).code, 1);
     const noFile = await cli(['send'], {});
     assert.strictEqual(noFile.code, 1);
-    assert.match(noFile.stderr, /Usage: npx -y @seameet\/mcp send <file>/);
+    assert.match(noFile.stderr, /Usage: npx seameet send <file>/);
   });
 
   // protects=the bin wires argv to the CLI with real exit codes; fails_when=a failure exits 0.
   await test('bin: --help exits 0 on stdout; send of a missing file exits 1 with one stderr line', async () => {
     const h = await runBin(['--help']);
     assert.strictEqual(h.code, 0);
-    assert.match(h.stdout, /^ {2}npx -y @seameet\/mcp send <file>/);
+    assert.match(h.stdout, /^ {2}npx seameet send <file>/);
     const m = await runBin(['send', path.join(tmpDir, 'missing.mp4')], { env: envFor('http://127.0.0.1:9/vm', 'bin') });
     assert.strictEqual(m.code, 1);
     assert.strictEqual(m.stdout, '');
