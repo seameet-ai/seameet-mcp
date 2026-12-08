@@ -55,7 +55,7 @@
   },
   "scripts": {
     "start": "node bin/seameet-mcp.js",
-    "test": "node test/wrapper.test.js && node test/upload.test.js && node test/videoMessage.test.js",
+    "test": "node test/wrapper.test.js && node test/upload.test.js && node test/videoMessage.test.js && node test/serverJson.test.js",
     "build:mcpb": "npx -y @anthropic-ai/mcpb validate manifest.json && npx -y @anthropic-ai/mcpb pack . dist/seameet.mcpb"
   },
   "dependencies": {

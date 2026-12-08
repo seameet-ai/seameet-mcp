@@ -16,6 +16,9 @@ on:
   push:
     tags:
       - 'v*'
+  # Rerun from main for a version already on npm (npm is skipped, the registry step runs):
+  # how 0.4.1 reached the registry after its first try had a snake_case server.json.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,8 +43,9 @@ jobs:
 
       - name: Verify tag matches package.json version
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           PKG="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then echo "manual run from $GITHUB_REF_NAME: version $PKG"; exit 0; fi
+          TAG="${GITHUB_REF_NAME#v}"
           echo "tag version: $TAG   package.json: $PKG"
           if [ "$TAG" != "$PKG" ]; then
             echo "::error::Tag v$TAG does not match package.json version $PKG — bump package.json or fix the tag."
@@ -55,11 +59,18 @@ jobs:
         run: npm test
 
       - name: Publish (OIDC trusted publishing + provenance)
-        run: npm publish --provenance --access public
+        run: |
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$(npm view "@seameet/mcp@$PKG" version 2>/dev/null)" = "$PKG" ]; then
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then echo "::error::@seameet/mcp@$PKG is already on npm"; exit 1; fi
+            echo "@seameet/mcp@$PKG is already on npm; skipping (manual run)"
+          else
+            npm publish --provenance --access public
+          fi
 
       - name: Verify server.json matches the tag
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
+          TAG="$(node -p "require('./package.json').version")"
           node -e '
             const s = require("./server.json"), v = process.argv[1];
             const bad = [s.version, ...s.packages.map((p) => p.version)].filter((x) => x !== v);
