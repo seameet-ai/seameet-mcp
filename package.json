@@ -1,6 +1,7 @@
 {
   "name": "@seameet/mcp",
-  "version": "0.4.0",
+  "mcpName": "io.github.seameet-ai/seameet-mcp",
+  "version": "0.4.1",
   "description": "Send a video file from your AI agent as a link anyone can watch, and see who watched (no account needed for the first send). Plus a dual-mode MCP server for SeaMeet — let AI agents (Claude Code, Codex, Cursor) drive the desktop recorder when it's running, else read your synced cloud library, manage webhooks, and upload local audio/video files for transcription. Cloud mode authorizes by logging into the web app — no key copy/paste.",
   "keywords": [
     "mcp",

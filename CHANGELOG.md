@@ -6,6 +6,12 @@ All notable changes to `@seameet/mcp`. Format based on
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-08
+
+### Added
+- Listed in the official MCP Registry as `io.github.seameet-ai/seameet-mcp`: the package now
+  carries the `mcpName` the registry checks, and each release tag publishes there after npm.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

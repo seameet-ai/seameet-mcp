@@ -58,17 +58,14 @@ audience.) If it ever goes private again: GitHub → Settings → General → Da
 
 ## 3. Official MCP Registry
 
-Uses `server.json` (already in this repo). Requires GitHub auth matching the `io.github.seameet-ai/*`
-namespace — log in as a seameet-ai org member:
+✅ Automatic since 0.4.1: after `npm publish`, `publish.yml` lists the tag's version from
+`server.json` as `io.github.seameet-ai/seameet-mcp`. It logs in with `mcp-publisher login
+github-oidc` (a seameet-ai workflow owns the `io.github.seameet-ai/*` namespace), so there is no
+token. The job fails if `server.json`'s versions differ from the tag, and the registry refuses a
+package whose published `package.json` lacks `"mcpName": "io.github.seameet-ai/seameet-mcp"`
+(0.4.0 lacked it and is not listed).
 
-```bash
-npm i -g @modelcontextprotocol/publisher   # or: brew install mcp-publisher
-mcp-publisher login github
-mcp-publisher publish
-```
-
-Note: the registry verifies npm package ownership via a `mcpName: "io.github.seameet-ai/seameet-mcp"`
-field in package.json — add it before `npm publish` (harmless extra field) or re-publish a patch.
+By hand, as a seameet-ai org member: `mcp-publisher login github && mcp-publisher publish`.
 
 ## 4. Community registries
 
