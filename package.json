@@ -1,7 +1,7 @@
 {
   "name": "@seameet/mcp",
-  "version": "0.3.0",
-  "description": "Dual-mode MCP server for SeaMeet — let AI agents (Claude Code, Codex, Cursor) drive the desktop recorder when it's running, else read your synced cloud library, manage webhooks, and upload local audio/video files for transcription. Cloud mode authorizes by logging into the web app — no key copy/paste.",
+  "version": "0.4.0",
+  "description": "Send a video file from your AI agent as a link anyone can watch, and see who watched (no account needed for the first send). Plus a dual-mode MCP server for SeaMeet — let AI agents (Claude Code, Codex, Cursor) drive the desktop recorder when it's running, else read your synced cloud library, manage webhooks, and upload local audio/video files for transcription. Cloud mode authorizes by logging into the web app — no key copy/paste.",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -18,6 +18,8 @@
     "codex",
     "cursor",
     "webhooks",
+    "video-messages",
+    "video-sharing",
     "productivity"
   ],
   "homepage": "https://app.seameet.ai/mcp/",
@@ -52,7 +54,7 @@
   },
   "scripts": {
     "start": "node bin/seameet-mcp.js",
-    "test": "node test/wrapper.test.js && node test/upload.test.js",
+    "test": "node test/wrapper.test.js && node test/upload.test.js && node test/videoMessage.test.js",
     "build:mcpb": "npx -y @anthropic-ai/mcpb validate manifest.json && npx -y @anthropic-ai/mcpb pack . dist/seameet.mcpb"
   },
   "dependencies": {

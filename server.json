@@ -1,12 +1,12 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
   "name": "io.github.seameet-ai/seameet-mcp",
-  "description": "Dual-mode MCP server for SeaMeet: let AI agents operate the desktop recorder when it is running, or read synced cloud recordings, transcripts, summaries, and webhooks after web-app authorization.",
+  "description": "Send video messages from your agent and see who watched. Records and reads SeaMeet meetings too.",
   "repository": {
     "url": "https://github.com/seameet-ai/seameet-mcp",
     "source": "github"
   },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "remotes": [
     {
       "type": "streamable-http",
@@ -18,7 +18,7 @@
       "registry_type": "npm",
       "registry_base_url": "https://registry.npmjs.org",
       "identifier": "@seameet/mcp",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       },

@@ -32,6 +32,8 @@
  *   SEAMEET_CLOUD_CREDENTIALS_FILE — where the minted key is cached
  *   SEAMEET_SUPABASE_URL / SEAMEET_SUPABASE_ANON_KEY / SEAMEET_STT_PROXY_URL /
  *   SEAMEET_WEB_URL — endpoints for seameet_transcribe_file (src/upload.js)
+ *   SEAMEET_VIDEO_MESSAGES_API — video-messages REST API for seameet_send_video_file
+ *   SEAMEET_VIDEO_MESSAGES_FILE — where sent video messages are recorded (src/videoMessage.js)
  */
 
 import fs from 'node:fs';
@@ -40,9 +42,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { TRANSCRIBE_TOOL, transcribeFile } from './upload.js';
+import { SEND_VIDEO_TOOL, VIDEO_VIEWS_TOOL, sendVideoFile, videoMessageViews } from './videoMessage.js';
 import { PACKAGE_VERSION, USER_AGENT } from './version.js';
 
-export { TRANSCRIBE_TOOL };
+export { TRANSCRIBE_TOOL, SEND_VIDEO_TOOL, VIDEO_VIEWS_TOOL };
 
 export const MAX_TOOL_OUTPUT_CHARS = 80000;
 const REQUEST_TIMEOUT_MS = 65000; // slightly above the app's own 60 s ceiling
@@ -572,6 +575,7 @@ export const SERVER_INSTRUCTIONS = [
   'Use seameet_status first when you need to know whether desktop recording tools or cloud library tools are available.',
   'Desktop mode works when the SeaMeet desktop app is running and provides local recording, screenshots, live transcript, and artifact tools.',
   'Cloud mode reads synced recordings, transcripts, summaries, share links, usage, API keys, and webhooks after the user authorizes in the SeaMeet web app.',
+  'To send a local video file as a link anyone can watch without signing in (a video message), call seameet_send_video_file with its path; no account is needed. seameet_video_message_views says who opened it.',
   'To transcribe a local audio or video file, call seameet_transcribe_file with its path, then poll seameet_get_recording(assetId) as its result says.',
   'Prefer read-only listing and artifact tools before write or recording tools. Ask the user before starting/stopping recordings, taking screenshots, renaming files, or saving generated artifacts.',
 ].join(' ');
@@ -706,6 +710,8 @@ export async function createServer(env = process.env) {
     if (!seen.has(STATUS_TOOL.name)) tools.push(STATUS_TOOL);
     if (!seen.has(LOGOUT_TOOL.name)) tools.push(LOGOUT_TOOL);
     if (!seen.has(TRANSCRIBE_TOOL.name)) tools.push(TRANSCRIBE_TOOL);
+    if (!seen.has(SEND_VIDEO_TOOL.name)) tools.push(SEND_VIDEO_TOOL);
+    if (!seen.has(VIDEO_VIEWS_TOOL.name)) tools.push(VIDEO_VIEWS_TOOL);
     return { tools };
   });
 
@@ -745,6 +751,24 @@ export async function createServer(env = process.env) {
           ? 'Forgot the cached SeaMeet cloud key. The next cloud tool call will re-authorize. The key stays valid until you revoke it at https://app.seameet.ai/account.'
           : 'No cached cloud key to forget.',
       });
+    }
+
+    // Send a local video as a video message: runs in this process, from the user's account when the cloud is
+    // connected (no device flow is started for it), else without an account.
+    if (name === SEND_VIDEO_TOOL.name) {
+      const key = loadCloudKey(env);
+      const payload = await sendVideoFile({
+        env,
+        key,
+        args,
+        agentName: server.getClientVersion?.()?.name,
+        onUnauthorized: () => { if (forgetCachedKeyIf(env, key)) pendingDevice = null; },
+      });
+      return respond(payload, payload.success !== true);
+    }
+    if (name === VIDEO_VIEWS_TOOL.name) {
+      const payload = await videoMessageViews({ env, key: loadCloudKey(env), args });
+      return respond(payload, payload.success !== true);
     }
 
     // Transcribe a local file: runs in this process (the hosted worker can't
