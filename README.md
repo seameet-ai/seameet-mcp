@@ -3,13 +3,13 @@
 Share a video as a link anyone can watch, from your AI agent. No account needed.
 
 ```bash
-npx -y @seameet/mcp send demo.mp4
+npx seameet send demo.mp4
 ```
 
 Or paste this to your agent (in the chat, or once into AGENTS.md / CLAUDE.md / .cursorrules):
 
 ```text
-To share a video as a link anyone can watch, run `npx -y @seameet/mcp send <file>` and give me the link it prints. Docs: https://seameet.ai/agent.md
+To share a video as a link anyone can watch, run `npx -y seameet send <file>` and give me the link it prints. Docs: https://seameet.ai/agent.md
 ```
 
 - As an MCP tool in Claude Code: `claude mcp add seameet -- npx -y @seameet/mcp` (Codex: `codex mcp add seameet -- npx -y @seameet/mcp`)
@@ -20,7 +20,7 @@ What you get:
 - A link that shows a preview with a play button in chat apps, and plays without signing in.
 - No account, key or config: the link works for 7 days (5 minutes and 500 MB per video, 3 sends a day per network). Needs Node 18+.
 - A claim link in the output: open it to keep the video in a free SeaMeet account and get an email each time someone watches.
-- `npx -y @seameet/mcp views demo.mp4` says how many people opened it. Sync Pro shows who watched and for how long.
+- `npx seameet views demo.mp4` says how many people opened it. Sync Pro shows who watched and for how long.
 
 ---
 
@@ -34,8 +34,8 @@ What you get:
 ## The command line
 
 ```text
-  npx -y @seameet/mcp send <file>     Share a video as a link anyone can watch
-  npx -y @seameet/mcp views <file>    See how many people opened it
+  npx seameet send <file>     Share a video as a link anyone can watch
+  npx seameet views <file>    See how many people opened it
 
 Options:
   send <file> --title "..."   What the video is, shown to the viewer (default: the file name)

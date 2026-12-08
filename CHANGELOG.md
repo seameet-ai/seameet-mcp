@@ -6,6 +6,12 @@ All notable changes to `@seameet/mcp`. Format based on
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-08
+
+### Added
+- A short name: `npx seameet send demo.mp4` and `npx seameet views demo.mp4` (the `seameet` package
+  runs this one). The help text and hints now show the short form; `npx -y @seameet/mcp send` still works.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

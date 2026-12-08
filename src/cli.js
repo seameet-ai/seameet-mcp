@@ -1,5 +1,5 @@
 /**
- * The command line: `npx -y @seameet/mcp send <file>` and `npx -y @seameet/mcp views <file>`.
+ * The command line: `npx seameet send <file>` and `npx seameet views <file>`.
  *
  * bin/seameet-mcp.js runs this only when it gets arguments; with none it is the MCP stdio server,
  * as every MCP client launches it. Same API base, key and token store as the MCP tools
@@ -20,8 +20,8 @@ import { PACKAGE_VERSION } from './version.js';
 export const CLI_AGENT_NAME = 'SeaMeet CLI';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const HELP_TEXT = `  npx -y @seameet/mcp send <file>     Share a video as a link anyone can watch
-  npx -y @seameet/mcp views <file>    See how many people opened it
+export const HELP_TEXT = `  npx seameet send <file>     Share a video as a link anyone can watch
+  npx seameet views <file>    See how many people opened it
 
 Options:
   send <file> --title "..."   What the video is, shown to the viewer (default: the file name)
@@ -46,10 +46,10 @@ function cliHint(text) {
   if (typeof text !== 'string') return '';
   return text
     .replace(/[Cc]all seameet_send_video_file again/g, (m) => (m[0] === 'C' ? 'Send it again' : 'send it again'))
-    .replace(/[Cc]all seameet_video_message_views/g, (m) => `${m[0] === 'C' ? 'Run' : 'run'} \`npx -y @seameet/mcp views\``)
+    .replace(/[Cc]all seameet_video_message_views/g, (m) => `${m[0] === 'C' ? 'Run' : 'run'} \`npx seameet views\``)
     .replace(/[Cc]all the tool again/g, (m) => (m[0] === 'C' ? 'Try again' : 'try again'))
-    .replace(/seameet_send_video_file/g, '`npx -y @seameet/mcp send`')
-    .replace(/seameet_video_message_views/g, '`npx -y @seameet/mcp views`');
+    .replace(/seameet_send_video_file/g, '`npx seameet send`')
+    .replace(/seameet_video_message_views/g, '`npx seameet views`');
 }
 
 function parseArgs(argv) {
@@ -92,7 +92,7 @@ export async function runCli(argv, io = {}) {
   const [command, ...rest] = args.positional;
   if (args.version || command === 'version') { out(PACKAGE_VERSION); return 0; }
   if (args.help || command === 'help' || !command) { out(HELP_TEXT.trimEnd()); return 0; }
-  if (args.unknown.length) { err(`seameet: ${args.unknown[0]}. See: npx -y @seameet/mcp help`); return 1; }
+  if (args.unknown.length) { err(`seameet: ${args.unknown[0]}. See: npx seameet help`); return 1; }
 
   const fail = (payload) => {
     if (args.json) out(JSON.stringify(payload, null, 2));
@@ -105,7 +105,7 @@ export async function runCli(argv, io = {}) {
 
   if (command === 'send') {
     if (rest.length !== 1) {
-      err(rest.length ? 'seameet: send takes one file. Usage: npx -y @seameet/mcp send <file>' : 'seameet: which file? Usage: npx -y @seameet/mcp send <file>');
+      err(rest.length ? 'seameet: send takes one file. Usage: npx seameet send <file>' : 'seameet: which file? Usage: npx seameet send <file>');
       return 1;
     }
     const file = rest[0];
@@ -131,7 +131,7 @@ export async function runCli(argv, io = {}) {
   }
 
   if (command === 'views') {
-    if (rest.length > 1) { err('seameet: views takes one file or id. Usage: npx -y @seameet/mcp views <file>'); return 1; }
+    if (rest.length > 1) { err('seameet: views takes one file or id. Usage: npx seameet views <file>'); return 1; }
     const target = rest[0];
     let id;
     if (target !== undefined) {
@@ -145,7 +145,7 @@ export async function runCli(argv, io = {}) {
           error: {
             code: 'not_sent',
             message: `${name} hasn't been sent from this computer;`,
-            hint: `run: npx -y @seameet/mcp send ${target}`,
+            hint: `run: npx seameet send ${target}`,
           },
         };
         return fail(payload);

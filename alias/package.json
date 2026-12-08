@@ -1,0 +1,28 @@
+{
+  "name": "seameet",
+  "version": "0.5.1",
+  "description": "Share a video as a link anyone can watch, from your terminal or AI agent: npx seameet send demo.mp4. No account needed.",
+  "type": "module",
+  "bin": {
+    "seameet": "bin/seameet.js"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "dependencies": {
+    "@seameet/mcp": "^0.5.1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["share video", "video link", "video message", "screen recording", "agent", "mcp", "seameet"],
+  "homepage": "https://seameet.ai/agent.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seameet-ai/seameet-mcp.git",
+    "directory": "alias"
+  },
+  "author": "SeaMeet <info@seameet.ai> (https://seameet.ai)",
+  "license": "MIT"
+}

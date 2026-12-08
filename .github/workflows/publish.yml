@@ -68,6 +68,20 @@ jobs:
             npm publish --provenance --access public
           fi
 
+      # `seameet` is the short name (alias/): `npx seameet send demo.mp4`. Same version as this package;
+      # trusted publishing must also be set up for it on npmjs.com (package seameet, workflow publish.yml).
+      - name: Publish the seameet short name
+        working-directory: alias
+        run: |
+          PKG="$(node -p "require('../package.json').version")"
+          ALIAS="$(node -p "require('./package.json').version")"
+          if [ "$ALIAS" != "$PKG" ]; then echo "::error::alias/package.json is $ALIAS, package.json is $PKG"; exit 1; fi
+          if [ "$(npm view "seameet@$PKG" version 2>/dev/null)" = "$PKG" ]; then
+            echo "seameet@$PKG is already on npm; skipping"
+          else
+            npm publish --provenance --access public
+          fi
+
       - name: Verify server.json matches the tag
         run: |
           TAG="$(node -p "require('./package.json').version")"
