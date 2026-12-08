@@ -289,6 +289,6 @@ Ask your agent:
 You should see `seameet_status` report the current mode(s). With the SeaMeet desktop app running
 you'll also get the recorder tools (start/stop recording, screenshots, transcript…); without it,
 the cloud tools appear and the first one prompts you to authorize once. See the
-[README](README.md#two-modes-one-install) for details.
+[README](README.md#the-mcp-server) for details.
 
 Trouble? <https://github.com/seameet-ai/seameet-mcp/issues>

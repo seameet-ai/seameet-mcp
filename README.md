@@ -1,25 +1,73 @@
 # @seameet/mcp
 
-The [SeaMeet](https://seameet.ai) MCP server — let AI agents **send video messages and see who watched**, and **record, transcribe, and mine your meetings**. One install works whether or not you have the desktop app, in Claude Code, Claude Desktop, Codex, Antigravity, Cursor, OpenCode, GitHub Copilot CLI, Windsurf, and any MCP client.
+Share a video as a link anyone can watch, from your AI agent. No account needed.
 
-It picks the richest available backend automatically and exposes the union of both:
+```bash
+npx -y @seameet/mcp send demo.mp4
+```
 
-- **Desktop mode** — when the SeaMeet desktop app is **running**, agents get the full recorder toolset (start/stop recordings, screenshots, live transcript, AI artifacts, search). No auth; nothing leaves your machine.
-- **Cloud mode** — when the app isn't there, agents read your **synced library** (recordings, transcripts, summaries), **upload a local audio/video file to be transcribed**, and manage webhooks over the network. Authorized by logging into the web app — **no key copy/paste**, works on a headless terminal.
+Or paste this to your agent (in the chat, or once into AGENTS.md / CLAUDE.md / .cursorrules):
 
-`tools/list` returns the superset of whatever's available; call **`seameet_status`** any time to see the current mode(s).
+```text
+To share a video as a link anyone can watch, run `npx -y @seameet/mcp send <file>` and give me the link it prints. Docs: https://seameet.ai/agent.md
+```
 
-> **Using Claude or ChatGPT in a chat app?** You don't need this package. Add the **hosted SeaMeet connector** — `https://mcp.seameet.ai/mcp` — and sign in with your SeaMeet account. No install, no API key. See [Hosted connector](#hosted-connector-no-install).
+- As an MCP tool in Claude Code: `claude mcp add seameet -- npx -y @seameet/mcp` (Codex: `codex mcp add seameet -- npx -y @seameet/mcp`)
+- Claude.ai or ChatGPT, no install: add the connector `https://mcp.seameet.ai/mcp` and sign in.
 
-## Send a video message from your agent
+What you get:
 
-The fastest way for your agent to send a video and know it was watched. **No account needed for the first send.**
+- A link that shows a preview with a play button in chat apps, and plays without signing in.
+- No account, key or config: the link works for 7 days (5 minutes and 500 MB per video, 3 sends a day per network). Needs Node 18+.
+- A claim link in the output: open it to keep the video in a free SeaMeet account and get an email each time someone watches.
+- `npx -y @seameet/mcp views demo.mp4` says how many people opened it. Sync Pro shows who watched and for how long.
+
+---
+
+## Everything else
+
+- [The command line](#the-command-line)
+- [Video messages in detail](#video-messages-in-detail) (the MCP tools, the REST API with curl, limits)
+- [The MCP server](#the-mcp-server): meeting tools, desktop and cloud mode
+- [Hosted connector](#hosted-connector-no-install) · [Install in other clients](#install) · [Try it](#try-it) · [How it works](#how-it-works) · [Errors](#errors-are-machine-readable) · [Configuration](#configuration-rarely-needed)
+
+## The command line
+
+```text
+  npx -y @seameet/mcp send <file>     Share a video as a link anyone can watch
+  npx -y @seameet/mcp views <file>    See how many people opened it
+
+Options:
+  send <file> --title "..."   What the video is, shown to the viewer (default: the file name)
+  views                       The latest video sent from this computer
+  views <id>                  A video by the id that send --json printed
+  --json                      Print the full result as JSON
+  --version                   Print the version
+  help, --help                Print this help
+
+No account needed: the link works for 7 days (5 minutes, 500 MB per video, 3 sends a day per
+network), and the output has a link to keep the video in a free SeaMeet account. MP4, MOV or
+WebM (H.264, VP8, VP9 or AV1). With SEAMEET_API_KEY set (a key from
+https://app.seameet.ai/account with "Allow writes" and "Allow no-sign-in video links"), videos
+are sent from your account.
+
+With no arguments, @seameet/mcp runs as an MCP server (stdio) for AI agents.
+Docs: https://seameet.ai/agent.md
+```
+
+`send` prints the share link alone on the first line, then a sentence to pass on (with the claim link when there is no account). Progress and errors go to stderr; a failure prints one line with what to do and exits with code 1. `--json` prints the full result (`id`, `shareUrl`, `tellTheUser`, `claimUrl`, `expiresAt`, ...).
+
+`views <file>` finds the latest send of that file from this computer; `views <id>` takes the id from `send --json`; `views` alone reads the latest send. Your own and agent views are not counted, so do not open the link yourself to check.
+
+Without an account the manage token each send needs for `views` is kept on this computer in `~/.config/seameet-mcp/video-messages.json` (mode 0600; `%APPDATA%\seameet-mcp\` on Windows), with the path of the file it was sent from. Set `SEAMEET_API_KEY` to a key from [app.seameet.ai/account](https://app.seameet.ai/account) with "Allow writes" and "Allow no-sign-in video links" to send from your account: no 7-day expiry, your plan's limits. The CLI uses the same key, store and API as the MCP tools, so `views` finds videos sent either way.
+
+## Video messages in detail
 
 Ask your agent *"Send ~/Desktop/demo.mp4 as a SeaMeet video message and tell me who watched"*. It gets back a link anyone can watch without signing in (with a preview card in chat apps), plus a sentence to pass on to you. Later, *"Did they watch it?"* gets the view count.
 
-**With this package** — one call does it all: `seameet_send_video_file { path, title? }` reads the file's length, adds a preview frame when `ffmpeg` is installed, uploads straight from your computer to storage, and returns `shareUrl`, `tellTheUser` and (without an account) `claimUrl`. `seameet_video_message_views { id? }` reads how many opened it (default: the latest one you sent).
+**As MCP tools in this package**, one call does it all: `seameet_send_video_file { path, title? }` reads the file's length, adds a preview frame when `ffmpeg` is installed, uploads straight from your computer to storage, and returns `shareUrl`, `tellTheUser` and (without an account) `claimUrl`. `seameet_video_message_views { id? }` reads how many opened it (default: the latest one you sent).
 
-**With any agent that can run a shell** — the REST API at `https://api.seameet.ai/functions/v1/video-messages`, three calls, no key:
+**Without Node** (any agent that can run a shell): the REST API at `https://api.seameet.ai/functions/v1/video-messages`, three calls, no key:
 
 ```bash
 # 1. Create: the file's exact size in bytes (e.g. `wc -c < demo.mp4`), its length in seconds,
@@ -54,7 +102,16 @@ The full agent guide: `curl https://api.seameet.ai/functions/v1/video-messages/g
 
 **Limits without an account:** 5 minutes, 500 MB, the link works 7 days, 3 messages a day per network. H.264, VP8, VP9 or AV1 video in MP4, MOV or WebM; HEVC is refused with the `ffmpeg` command that converts it. Signed in: 30 minutes on Free, 180 on Sync Pro.
 
-## What you can do
+## The MCP server
+
+`npx -y @seameet/mcp` with no arguments is an MCP server (stdio) for Claude Code, Claude Desktop, Codex, Antigravity, Cursor, OpenCode, GitHub Copilot CLI, Windsurf and any MCP client. Besides video messages, it lets agents **record, transcribe, and mine your meetings**, and picks the richest backend available:
+
+- **Desktop mode**: when the SeaMeet desktop app is **running**, agents get the full recorder toolset (start/stop recordings, screenshots, live transcript, AI artifacts, search). No auth; nothing leaves your machine.
+- **Cloud mode**: when the app isn't there, agents read your **synced library** (recordings, transcripts, summaries), **upload a local audio/video file to be transcribed**, and manage webhooks over the network. Authorized by logging into the web app (**no key copy/paste**; works on a headless terminal).
+
+`tools/list` returns the superset of whatever's available; call **`seameet_status`** any time to see the current mode(s).
+
+### What you can do
 
 **🎙️ Record & capture** *(desktop mode)*
 - Start a recording — microphone, screen, or screen + system audio — `seameet_start_recording`
@@ -321,7 +378,7 @@ Tool failures return structured JSON your agent can branch on:
 
 ```bash
 npm install
-npm test             # wrapper tests (fake bridge + fake cloud), upload tests (mocked fetch + temp files), video-message tests (fake API)
+npm test             # wrapper tests (fake bridge + fake cloud), upload tests (mocked fetch + temp files), video-message and CLI tests (fake API)
 npm run build:mcpb   # validate manifest.json + pack the Claude Desktop extension
 ```
 
