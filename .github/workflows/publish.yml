@@ -1,11 +1,16 @@
-name: Publish to npm
+name: Publish to npm and the MCP Registry
 
 # Publishes @seameet/mcp when a v<version> tag is pushed. Auth is npm "Trusted
 # Publishing" (OIDC) — there is NO NPM_TOKEN secret. The trust is configured on
 # npmjs.com (package -> Settings -> Trusted Publisher -> owner seameet-ai, repo
 # seameet-mcp, workflow publish.yml). Keep this filename in sync with that config.
 #
-# To release: bump package.json version, commit, then `git tag vX.Y.Z && git push
+# After npm, the same job lists the release in the official MCP Registry
+# (io.github.seameet-ai/seameet-mcp, from server.json). Its auth is GitHub OIDC too:
+# a workflow in the seameet-ai org owns the io.github.seameet-ai/* namespace.
+#
+# To release: bump the version in package.json, package-lock.json, server.json and
+# manifest.json, commit, then `git tag vX.Y.Z && git push
 # --tags`. The tag must match package.json or the job fails fast.
 on:
   push:
@@ -51,3 +56,45 @@ jobs:
 
       - name: Publish (OIDC trusted publishing + provenance)
         run: npm publish --provenance --access public
+
+      - name: Verify server.json matches the tag
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          node -e '
+            const s = require("./server.json"), v = process.argv[1];
+            const bad = [s.version, ...s.packages.map((p) => p.version)].filter((x) => x !== v);
+            if (bad.length) { console.error(`::error::server.json versions ${bad} != ${v}`); process.exit(1); }
+          ' "$TAG"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.23
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Authenticate to MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      # The registry reads the package's mcpName from npm, which can lag the publish by minutes.
+      - name: Publish server to MCP Registry
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            ./mcp-publisher publish && exit 0
+            echo "attempt $i failed; npm may not serve the new version yet, retrying in 60 s"
+            sleep 60
+          done
+          exit 1
