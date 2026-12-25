@@ -236,7 +236,9 @@ for where its config lives.
 
 SeaMeet hosts an MCP server at **`https://mcp.seameet.ai/mcp`** that you sign in to with your
 SeaMeet account (OAuth). Nothing to install and no API key. It serves your **cloud library** only
-(19 tools: recordings, transcripts, search, Meeting Memory, Trash, webhooks); for the desktop recorder
+(36 tools: recordings, transcripts, search, Meeting Memory and the rules that merge, rename or hide
+its entities, download links for a recording's audio or video file and for its text as one Word
+document, Trash, video messages and who watched them, webhooks, usage); for the desktop recorder
 tools or to transcribe a file on this computer, use `npx -y @seameet/mcp` above. Any verified
 SeaMeet account works, Free included; Sync Pro unlocks full search snippets, full Meeting Memory
 pages, and webhooks.
@@ -260,8 +262,10 @@ pages, and webhooks.
 
   then run `/mcp` to sign in.
 
-Claude asks for read access; the ChatGPT desktop app also asks for write (rename speakers,
-regenerate summaries, manage webhooks). The same steps are at
+Claude and ChatGPT ask for read and write access (write: rename recordings and speakers,
+regenerate summaries, transcribe a recording again, move recordings to the Trash and back, merge,
+rename or hide Meeting Memory entities and undo that, manage webhooks). Tick **Read-only** on
+the consent page to grant read access only. The same steps are at
 <https://app.seameet.ai/connectors> (profile menu → **Connect with Claude/ChatGPT**). That page
 also lists the apps you've connected, each with a **Disconnect** button.
 
