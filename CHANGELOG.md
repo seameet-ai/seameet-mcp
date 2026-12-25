@@ -6,6 +6,9 @@ All notable changes to `@seameet/mcp`. Format based on
 
 ## [Unreleased]
 
+### Changed
+- Docs: the README and INSTALL.md list all 36 hosted tools, and say which ones need write access.
+
 ## [0.5.1] - 2026-12-08
 
 ### Added

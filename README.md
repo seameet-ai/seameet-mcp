@@ -141,24 +141,26 @@ The full agent guide: `curl https://api.seameet.ai/functions/v1/video-messages/g
 - Rename a file — `seameet_rename_file` · save a new artifact — `seameet_save_artifact` · **regenerate a summary** from a template — `seameet_regenerate_summary` · list templates — `seameet_list_templates`
 
 **☁️ Cloud library** *(cloud mode)*
-- List recent synced recordings, including files you transcribed on [app.seameet.ai](https://app.seameet.ai/transcribe) — `seameet_list_recent_recordings` · fetch the summary, the speaker-labeled transcript (paged for long recordings) and chapters, plus action items and key decisions where the summary produced them; the transcript also comes as the same **SRT or VTT** file app.seameet.ai downloads — `seameet_get_recording` · one section (summary, action items, decisions, chapters) of up to 10 recordings at once — `seameet_get_recordings`
+- List recent synced recordings, including files you transcribed on [app.seameet.ai](https://app.seameet.ai/transcribe) — `seameet_list_recent_recordings` · fetch the summary, the speaker-labeled transcript (paged for long recordings) and chapters, plus action items and key decisions where the summary produced them; the transcript also comes as the same **SRT or VTT** file app.seameet.ai downloads, and your own notes on the recording come as `section: "notes"` — `seameet_get_recording` · one section (summary, action items, decisions, chapters) of up to 10 recordings at once — `seameet_get_recordings`
 - **Transcribe a file from this computer** — upload a local audio or video file (mp3, m4a, mp4, mov, wav, flac, ogg, oga, opus, webm, aac, amr, spx; up to 512 MB and 5 hours) and start a speaker-labeled transcription; it returns an `assetId` right away and tells the agent when to poll `seameet_get_recording` — `seameet_transcribe_file` *(runs in this local client, so it works in Claude Code, Codex, Cursor and Claude Desktop, but not from claude.ai on the web; uses your transcription allowance)*
-- Get a temporary media **stream/download URL** — `seameet_get_media_url`
+- Get a temporary media **stream/download URL** — `seameet_get_media_url` · the text as one **Word document** (summary, action items, chapters, notes, transcript) — `seameet_get_meeting_doc_url`
 - **Search** your recordings and the ones shared with you — `seameet_search_recordings` *(full snippets need Sync Pro)*
 - **Meeting Memory** — find people, organizations and topics — `seameet_search_memory` · read a Memory page with the meetings it cites — `seameet_get_memory_page`
+- **Correct Meeting Memory** — merge two pages, rename one or hide one, now and for future meetings — `seameet_merge_memory_entities` · `seameet_rename_memory_entity` · `seameet_hide_memory_entity` · see those rules and undo one — `seameet_list_memory_rules` · `seameet_remove_memory_rule`
 - **Catch up** across 2–5 related recordings, oldest first, with citations — `seameet_whats_changed`
-- Rename speakers — `seameet_rename_speakers` · regenerate a recording's summary — `seameet_regenerate_recording_summary` · rename a recording — `seameet_rename_recording`
+- Rename speakers — `seameet_rename_speakers` · regenerate a recording's summary — `seameet_regenerate_recording_summary` · rename a recording — `seameet_rename_recording` · transcribe a recording again from its audio — `seameet_transcribe_recording`
 - Move up to 20 recordings to the **Trash** (restorable for 30 days) — `seameet_trash_recordings` · restore them — `seameet_restore_recordings` · list the Trash — `seameet_list_recent_recordings` with `trashed: true` *(deleting forever stays on app.seameet.ai)*
 - Check storage usage — `seameet_get_usage` · how to record with the desktop app — `seameet_desktop_recording_help`
-- Manage outbound **webhooks** (signed deliveries on `ai.ready` / `recording.synced`; creating one needs Sync Pro) — `seameet_create_webhook` · `seameet_list_webhooks` · `seameet_update_webhook` · `seameet_delete_webhook`
+- Manage outbound **webhooks** (signed deliveries on `recording.synced` and `ai.ready`, plus `memory.updated` and `video_message.viewed` if you ask for them; creating one needs Sync Pro) — `seameet_create_webhook` · `seameet_list_webhooks` · `seameet_update_webhook` · `seameet_delete_webhook` · send your endpoint a signed sample `memory.updated` event — `seameet_test_webhook`
 
 **🎬 Video messages** *(any mode; no account needed)*
 - Send a video file from this computer as a link anyone can watch without signing in — `seameet_send_video_file` · how many opened it — `seameet_video_message_views` *(both run in this local client)*
+- For a video message in your SeaMeet account *(cloud mode)*: read its link — `seameet_get_video_link` · turn it on, off or reset it — `seameet_share_recording` · who watched, for one or up to 100 — `seameet_get_recording_views` / `seameet_get_recordings_views`
 
 **🔌 Connection** *(any mode)*
 - Which modes are connected — `seameet_status` · disconnect cloud / switch accounts — `seameet_logout`
 
-That's **18 desktop tools + 19 cloud tools** (fetched live, so new releases appear automatically), plus 5 tools that run in this client (`seameet_status`, `seameet_logout`, `seameet_transcribe_file`, `seameet_send_video_file`, `seameet_video_message_views`). A tool the current backend can't serve returns a clear, structured error instead of failing silently.
+That's **18 desktop tools + 36 cloud tools** (fetched live, so new releases appear automatically), plus 5 tools that run in this client (`seameet_status`, `seameet_logout`, `seameet_transcribe_file`, `seameet_send_video_file`, `seameet_video_message_views`). A tool the current backend can't serve returns a clear, structured error instead of failing silently.
 
 ## Hosted connector (no install)
 
@@ -170,7 +172,7 @@ SeaMeet also runs a hosted MCP server at **`https://mcp.seameet.ai/mcp`**. Add i
 |---|---|---|
 | Install | none, add a URL | `npx -y @seameet/mcp` |
 | Works in | Claude (web, desktop, mobile), ChatGPT (web, desktop), Claude Code, any client that speaks remote MCP with OAuth | Claude Code, Claude Desktop, Codex, Cursor, Antigravity, OpenCode, Copilot CLI, any stdio MCP client |
-| Your cloud library (recordings, transcripts, search, Memory, webhooks) | ✓ 19 tools | ✓ the same 19, relayed |
+| Your cloud library (recordings, transcripts, search, Memory, webhooks) | ✓ 36 tools | ✓ the same 36, relayed |
 | Record, screenshot, live transcript from the desktop app | — | ✓ 18 desktop tools |
 | Transcribe a file on this computer | — | ✓ `seameet_transcribe_file` |
 | Send a video file as a video message | ✓ create + `curl -T` (needs a shell) | ✓ `seameet_send_video_file`, no account needed |
@@ -185,31 +187,50 @@ In short: chat apps and cloud-only use → the hosted connector. A coding agent 
 - **ChatGPT desktop app** — **Plugins → MCP** → add a server, transport **Streamable HTTP**, the URL above, token/header fields left empty → **Authenticate** (no restart needed). Your browser opens app.seameet.ai/connect → sign in → **Allow**. The consent page notes that this app finishes signing in on your own computer (a local `127.0.0.1` address); that is expected for desktop apps.
 - **Claude Code** — `claude mcp add --transport http seameet https://mcp.seameet.ai/mcp`, then run `/mcp` to sign in. (Should work; not yet verified end to end.)
 
-Claude asks for read access; the ChatGPT desktop app also asks for write. Read-only tools carry `readOnlyHint`, so clients that honor it can tell them apart from the write tools.
+Claude and ChatGPT ask for read and write access; tick **Read-only** on the consent page to grant read access only. Making a video message viewable without sign-in is a separate box that is off by default. Read-only tools carry `readOnlyHint`, so clients that honor it can tell them apart from the write tools.
 
-**Hosted tools (19):**
+**Hosted tools (36):**
 
 | Tool | Access | What it does |
 |---|---|---|
-| `seameet_list_recent_recordings` | read | Your most recent synced recordings |
-| `seameet_get_recording` | read | A recording's summary, transcript (also as SRT or VTT), notes, chapters and more |
+| `seameet_list_recent_recordings` | read | Your synced recordings, newest first, each with the date it was made; `trashed: true` lists the Trash |
+| `seameet_get_recording` | read | A recording's summary, transcript (also as SRT or VTT), your notes, chapters and more |
 | `seameet_get_recordings` | read | One section of up to 10 recordings at once, e.g. this week's action items |
 | `seameet_search_recordings` | read | Full-text search over your recordings and the ones shared with you (snippets need Sync Pro) |
-| `seameet_search_memory` | read | Find people, organizations and topics in Meeting Memory |
-| `seameet_get_memory_page` | read | A Meeting Memory page with the meetings it cites |
 | `seameet_whats_changed` | read | Catch up across 2–5 related recordings, oldest first, with citations |
 | `seameet_get_media_url` | read | A temporary stream/download link for a recording |
+| `seameet_get_meeting_doc_url` | read | A temporary link to the recording's text as one Word document |
 | `seameet_get_usage` | read | Storage used versus your quota |
 | `seameet_desktop_recording_help` | read | How to record with the SeaMeet desktop app |
-| `seameet_list_webhooks` | read | Your webhooks, their delivery health and signing secret |
+| `seameet_rename_recording` | write | Rename a recording |
 | `seameet_rename_speakers` | write | Rename the speakers in a transcript |
 | `seameet_regenerate_recording_summary` | write | Regenerate a recording's summary |
-| `seameet_rename_recording` | write | Rename a recording |
-| `seameet_trash_recordings` | write | Move up to 20 recordings to the Trash (restorable for 30 days) |
+| `seameet_transcribe_recording` | write | Transcribe a recording again from its audio, then redo its summary |
+| `seameet_trash_recordings` | write | Move up to 20 recordings to the Trash, restorable for 30 days (Sync Pro) |
 | `seameet_restore_recordings` | write | Restore recordings from the Trash |
+| `seameet_search_memory` | read | Find people, organizations and topics in Meeting Memory |
+| `seameet_get_memory_page` | read | A Meeting Memory page with the meetings it cites |
+| `seameet_list_memory_rules` | read | The merges, renames and hides on your Meeting Memory |
+| `seameet_merge_memory_entities` | write | Merge two Meeting Memory pages about the same person, organization or topic |
+| `seameet_rename_memory_entity` | write | Change the name a Meeting Memory page is shown under |
+| `seameet_hide_memory_entity` | write | Hide a page from Meeting Memory |
+| `seameet_remove_memory_rule` | write | Undo a merge, rename or hide |
+| `seameet_video_message_guide` | read | How an agent sends a video file as a link; no sign-in needed |
+| `seameet_create_video_message` | write + link | Start sending a video file: returns the `curl` upload command and the link |
+| `seameet_complete_video_message` | write + link | Finish after the upload; a very large file answers `processing` first |
+| `seameet_get_video_message` | read | A sent video message: its status, link and who watched |
+| `seameet_delete_video_message` | write + link | Delete a sent video message; its link stops working at once |
+| `seameet_get_video_link` | read | A video message's link and its settings, without changing them |
+| `seameet_share_recording` | write + link | Turn a video message's no-sign-in link on or off, or make a new one |
+| `seameet_get_recording_views` | read | Who watched a video message (each viewer needs Sync Pro) |
+| `seameet_get_recordings_views` | read | The same counts for up to 100 recordings at once |
+| `seameet_list_webhooks` | read | Your webhooks, their delivery health and signing secret |
+| `seameet_test_webhook` | read | Send your `memory.updated` endpoint a signed sample event and see what it answered (Sync Pro) |
 | `seameet_create_webhook` | write | Create a webhook (Sync Pro) |
-| `seameet_update_webhook` | write | Change a webhook |
+| `seameet_update_webhook` | write | Change a webhook or turn it back on |
 | `seameet_delete_webhook` | write | Delete a webhook |
+
+`write + link` needs write access and the separate permission to share video messages without sign-in (`share:public`).
 
 **Disconnect:** open [app.seameet.ai/connectors](https://app.seameet.ai/connectors) (profile menu → **Connect with Claude/ChatGPT**), click **Disconnect** next to the app, then remove the connector in the app.
 

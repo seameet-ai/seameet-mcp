@@ -35,7 +35,9 @@ in a few seconds. All tool errors are structured JSON — branch on
    `needsClarification`, present the choices to the user.
 3. Monitor: `seameet_recording_status()` for elapsed time;
    `seameet_get_live_transcript(lastN=20)` to follow along mid-recording.
-4. Stop: `seameet_stop_recording()` → returns the saved `filePath`.
+4. Stop: `seameet_stop_recording()` → returns the saved `filePath`. A long
+   recording may answer `saving: true` instead: find it with
+   `seameet_list_recordings()` a minute later; do not stop again.
 5. Retrieve artifacts (they generate shortly after stop; retry briefly):
    `seameet_get_artifact(filePath, key="transcription")` and
    `seameet_get_artifact(filePath, key="summary")`.
